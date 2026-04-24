@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REI DO APK - LIVE Arena</title>
+    <style>
+        :root {
+            --gold: linear-gradient(to bottom, #cfc09f 22%, #634f2c 24%, #cfc09f 26%, #cfc09f 27%, #ffecb3 40%, #3a2c0f 78%);
+            --neon-gold: #ffd700;
+        }
+
+        body {
+            background-color: #050505;
+            color: white;
+            font-family: 'Arial Black', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* TELAS DE BLOQUEIO */
+        #access-screen, #waiting-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #waiting-screen { z-index: 900; display: none; background: rgba(0,0,0,0.9); }
+
+        .login-box {
+            background: #111;
+            padding: 40px;
+            border: 2px solid gold;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 30px gold;
+        }
+
+        .btn-access {
+            background: var(--gold);
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 10px;
+            width: 250px;
+            font-size: 16px;
+            text-transform: uppercase;
+            color: #2a1f0a;
+            transition: 0.3s;
+        }
+
+        /* PAINEL DE PÚBLICO */
+        #admin-audience-panel {
+            display: none;
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid gold;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .rei-title {
+            font-size: 42px;
+            background: var(--gold);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 95%;
+            max-width: 1100px;
+        }
+
+        .setup-panel {
+            background: #111;
+            padding: 20px;
+            border-radius: 20px;
+            border: 2px solid #333;
+            width: 280px;
+        }
+
+        .input-group {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .score-tag {
+            background: gold; color: black;
+            padding: 2px 8px; border-radius: 4px;
+            font-size: 12px; font-weight: bold;
+            min-width: 60px; text-align: center;
+        }
+
+        input {
+            flex: 1; padding: 8px;
+            background: #000; border: 1px solid #444;
+            color: #fff; border-radius: 5px;
+        }
+
+        /* ESTADO DE ESPECTADOR: BLOQUEIA TUDO */
+        body.viewer-mode input { pointer-events: none; opacity: 0.8; background: #050505; }
+        body.viewer-mode #spin-btn, body.viewer-mode #reset-btn { display: none !important; }
+
+        .machine-container {
+            background: #1a1a1a;
+            padding: 25px;
+            border-radius: 30px;
+            border: 6px solid #333;
+            flex: 1; min-width: 320px;
+        }
+
+        .status-display {
+            background: #000; border: 2px solid gold;
+            padding: 10px; border-radius: 10px;
+            text-align: center; margin-bottom: 20px;
+        }
+
+        .slot-window {
+            display: flex; gap: 5px;
+            background-color: #000; padding: 20px;
+            border-radius: 15px; border: 4px solid #444;
+            height: 80px; justify-content: center;
+        }
+
+        .reel {
+            width: 100px; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: bold;
+            background: #0a0a0a; border-radius: 5px;
+            border: 1px solid #222;
+        }
+
+        #spin-btn {
+            background: var(--gold);
+            padding: 15px 0; width: 100%;
+            margin-top: 20px; font-size: 24px;
+            border-radius: 50px; cursor: pointer;
+            border: none; font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        #msg { margin-top: 20px; text-align: center; color: #ffd700; font-size: 18px; }
+    </style>
+</head>
+<body id="main-body">
+
+    <div id="access-screen">
+        <h1 class="rei-title">REI DO APK</h1>
+        <div class="login-box">
+            <h2 style="color: gold; margin-bottom: 20px;">SISTEMA DE LIVE</h2>
+            <button class="btn-access" onclick="requestAdmin()">Acesso Administrador</button>
+            <button class="btn-access" style="background:#333; color:white; border: 1px solid #555;" onclick="startViewer()">Entrar como Espectador</button>
+        </div>
+    </div>
+
+    <div id="waiting-screen">
+        <h1 class="rei-title">LIVE ENCERRADA</h1>
+        <p style="color: #666;">Aguardando o Administrador iniciar o jogo...</p>
+        <button class="btn-access" style="width: 150px; font-size: 12px;" onclick="location.reload()">ATUALIZAR</button>
+    </div>
+
+    <h1 class="rei-title">REI DO APK</h1>
+
+    <div class="main-container">
+        <div class="setup-panel">
+            <div id="admin-audience-panel">
+                <div style="font-size: 11px; color: gold;">AO VIVO • <span id="online-count" style="color: #00ff00;">0</span> assistindo</div>
+            </div>
+            <h3 style="color:gold">PLACAR DA ARENA</h3>
+            <div id="participants-list">
+                <div class="input-group"><span class="score-tag" id="s1">0 pts</span><input type="text" id="p1" placeholder="Participante 1"></div>
+                <div class="input-group"><span class="score-tag" id="s2">0 pts</span><input type="text" id="p2" placeholder="Participante 2"></div>
+                <div class="input-group"><span class="score-tag" id="s3">0 pts</span><input type="text" id="p3" placeholder="Participante 3"></div>
+                <div class="input-group"><span class="score-tag" id="s4">0 pts</span><input type="text" id="p4" placeholder="Participante 4"></div>
+                <div class="input-group"><span class="score-tag" id="s5">0 pts</span><input type="text" id="p5" placeholder="Participante 5"></div>
+            </div>
+            <button id="reset-btn" onclick="resetGame()" style="width:100%; background:#400; color:white; border:none; padding:10px; border-radius:5px; cursor:pointer; margin-top:10px; font-weight: bold;">SAIR E ENCERRAR LIVE</button>
+        </div>
+
+        <div class="machine-container">
+            <div class="status-display">
+                <span id="current-player" style="color:white; font-size:18px;">Aguardando Início...</span><br>
+                <span id="current-attempt" style="color:gold; font-size:22px; font-weight:bold;">Tentativa: 0/3</span>
+            </div>
+            <div class="slot-window">
+                <div id="reel0" class="reel">-</div>
+                <div id="reel1" class="reel">-</div>
+                <div id="reel2" class="reel">-</div>
+                <div id="reel3" class="reel">-</div>
+                <div id="reel4" class="reel">-</div>
+            </div>
+            <button id="spin-btn" onclick="startSpin()">GIRAR ROLETA</button>
+            <div id="msg">SALA SINCRONIZADA 📡</div>
+        </div>
+    </div>
+
+<script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let isAdmin = false;
+    let participants = [];
+    let currentPlayerIndex = 0;
+    let attempts = 0;
+    let spinning = false;
+
+    // --- LÓGICA DE SINCRONIZAÇÃO E LIVE ---
+    
+    function checkLiveStatus() {
+        const liveAtiva = localStorage.getItem('live_status') === 'online';
+        if (!isAdmin) {
+            if (!liveAtiva) {
+                document.getElementById('waiting-screen').style.display = 'flex';
+            } else {
+                document.getElementById('waiting-screen').style.display = 'none';
+                syncDataToViewer();
+            }
+        }
+    }
+
+    function syncDataToAdmin() {
+        if (!isAdmin) return;
+        const data = {
+            p1: document.getElementById('p1').value,
+            p2: document.getElementById('p2').value,
+            p3: document.getElementById('p3').value,
+            p4: document.getElementById('p4').value,
+            p5: document.getElementById('p5').value,
+            s1: document.getElementById('s1').innerText,
+            s2: document.getElementById('s2').innerText,
+            s3: document.getElementById('s3').innerText,
+            s4: document.getElementById('s4').innerText,
+            s5: document.getElementById('s5').innerText,
+            player: document.getElementById('current-player').innerText,
+            attempt: document.getElementById('current-attempt').innerText,
+            msg: document.getElementById('msg').innerText
+        };
+        localStorage.setItem('game_sync_data', JSON.stringify(data));
+    }
+
+    function syncDataToViewer() {
+        const rawData = localStorage.getItem('game_sync_data');
+        if (!rawData) return;
+        const data = JSON.parse(rawData);
+        for(let i=1; i<=5; i++) {
+            document.getElementById(`p${i}`).value = data[`p${i}`];
+            document.getElementById(`s${i}`).innerText = data[`s${i}`];
+        }
+        document.getElementById('current-player').innerText = data.player;
+        document.getElementById('current-attempt').innerText = data.attempt;
+        document.getElementById('msg').innerText = data.msg;
+    }
+
+    setInterval(checkLiveStatus, 1000);
+
+    // --- CONTROLES ---
+
+    function requestAdmin() {
+        if(prompt("Senha Admin:") === "3433") {
+            isAdmin = true;
+            localStorage.setItem('live_status', 'online');
+            document.getElementById('admin-audience-panel').style.display = "block";
+            document.getElementById('access-screen').style.display = "none";
+            syncDataToAdmin();
+        }
+    }
+
+    function startViewer() {
+        isAdmin = false;
+        document.body.classList.add('viewer-mode');
+        document.getElementById('access-screen').style.display = "none";
+        
+        let spectators = parseInt(localStorage.getItem('live_spectators') || "0");
+        localStorage.setItem('live_spectators', spectators + 1);
+        
+        window.onbeforeunload = () => {
+            let s = parseInt(localStorage.getItem('live_spectators') || "0");
+            localStorage.setItem('live_spectators', Math.max(0, s - 1));
+        };
+    }
+
+    function resetGame() {
+        if(confirm("Encerrar a live agora?")) {
+            localStorage.setItem('live_status', 'offline');
+            localStorage.setItem('live_spectators', '0');
+            location.reload();
+        }
+    }
+
+    // Monitor de Audiência para o Admin
+    setInterval(() => {
+        if(isAdmin) {
+            document.getElementById('online-count').innerText = localStorage.getItem('live_spectators') || "0";
+            syncDataToAdmin();
+        }
+    }, 1000);
+
+    // --- ROLETA (Simplificada para o exemplo) ---
+    const channels = ['NETFLIX', 'PRIME', 'HBO', 'DISNEY', 'STAR', 'GLOBO'];
+
+    async function startSpin() {
+        if (spinning || !isAdmin) return;
+        initParticipants();
+        if (participants.length === 0) return alert("Insira nomes!");
+
+        spinning = true;
+        attempts++;
+        const p = participants[currentPlayerIndex];
+        
+        // Simulação de giro
+        let count = 0;
+        const timer = setInterval(() => {
+            for(let i=0; i<5; i++) {
+                document.getElementById(`reel${i}`).innerText = channels[Math.floor(Math.random()*channels.length)];
+            }
+            if(++count > 20) {
+                clearInterval(timer);
+                spinning = false;
+                // Lógica de ponto simplificada
+                document.getElementById('msg').innerText = "Giro concluído!";
+                if(attempts >= 3) {
+                    attempts = 0;
+                    currentPlayerIndex = (currentPlayerIndex + 1) % participants.length;
+                }
+                syncDataToAdmin();
+            }
+        }, 100);
+    }
+
+    function initParticipants() {
+        participants = [];
+        for(let i=1; i<=5; i++) {
+            const n = document.getElementById(`p${i}`).value.trim();
+            if(n) participants.push({ id: i, name: n, points: 0 });
+        }
+    }
+</script>
+</body>
+</html>
